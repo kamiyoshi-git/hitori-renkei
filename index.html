@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>ひとり連係入力</title>
+<meta name="description" content="生放送字幕や要約筆記の「連係入力」を一人で練習できるタイピングアプリ。相方役のアプリと交互に打ち、抜け・かぶり・順番の逆転を採点します。">
+<meta property="og:title" content="ひとり連係入力">
+<meta property="og:description" content="生放送字幕や要約筆記の「連係入力」を一人で練習できるタイピングアプリ。相方役のアプリと交互に打ち、抜け・かぶり・順番の逆転を採点します。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101216'/%3E%3Crect x='5' y='8' width='14' height='7' rx='2' fill='%234a74ff'/%3E%3Crect x='13' y='18' width='14' height='7' rx='2' fill='%23ff6b3d'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15171d);--ink:light-dark(#14161c,#f0f1f5);--sub:light-dark(#555a66,#a9aebb);--line:light-dark(#d9dce3,#343843);
+--k:#101216;--k2:#1d2027;--co:#1f4fd8;--co2:#1a42b5;--me:#ff6b3d;--me2:#ffd9cb;--on:#1c0d06;--cot:#a9c1ff;--met:#ffb08f;
+--pbg:light-dark(#e1e9ff,#1d2d63);--pink:light-dark(#12307f,#d5e0ff);--mbg:light-dark(#ffe3d8,#5b2a16);--mink:light-dark(#6b2208,#ffdccd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{height:100%;scroll-padding-top:52px}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+h1,h2,h3,.cap{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;margin:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.1;font-weight:900}
+h2{font-size:clamp(24px,3.2vw,34px);line-height:1.25;font-weight:900;text-wrap:balance}
+h3{font-size:18px;line-height:1.4}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--f,#1f4fd8);outline-offset:2px}
+claude-header{display:flex;align-items:center;gap:4px;min-height:36px;padding:0 max(16px,calc(50vw - 604px));background:var(--k);color:#fff;font-size:14px;--claude-color:#fff;--claude-background:#101216;--f:#fff}
+claude-header a{color:#fff;text-decoration:none;padding:4px 10px;border-radius:6px;line-height:20px;white-space:nowrap}
+claude-header a:first-child{margin-left:-10px}
+claude-header a:hover{background:#2b2f39}
+.band{padding:clamp(18px,2.6vw,32px) max(16px,calc(50vw - 604px))}
+.k{background:var(--k);color:#fff;--f:#fff}.co{background:var(--co);color:#fff;--f:#fff}.me{background:var(--me);color:var(--on);--f:#14161c}
+.lead{max-width:42em;margin-top:10px;color:#cfd3dd}
+
+/* 課題えらび */
+#cats{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:14px}
+#cats button{min-height:44px;padding:4px 0;border:0;border-bottom:3px solid transparent;background:none;color:#b9bfcd;font-size:16px}
+#cats small{margin-left:5px;font-size:13px}
+#cats button[aria-pressed=true]{color:#fff;font-weight:700;border-color:#fff}
+#texts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#texts button{min-height:44px;padding:5px 14px;border:1.5px solid #4a4f5c;border-radius:10px;background:none;color:#fff;text-align:left;line-height:1.3}
+#texts small{display:block;font-size:13px;color:#aeb4c2}
+#texts button[aria-pressed=true]{background:#fff;color:#14161c;border-color:#fff}#texts button[aria-pressed=true] small{color:#4a4f5c}
+#texts .add{border-style:dashed}
+#sample{margin-top:18px;font-size:clamp(19px,2.6vw,27px);line-height:1.75;font-weight:700}
+.note{font-size:14px;color:#b9bfcd;margin-top:8px}
+.cap .p{color:var(--cot)}.cap .m{color:var(--met)}.cap .p,.cap .m{text-decoration:underline 3px;text-underline-offset:7px}.cap .p{text-decoration-color:#4a76ff}.cap .m{text-decoration-color:var(--me)}
+.rib{display:flex;gap:2px;height:10px;background:var(--k)}
+.rib i{background:#4a76ff;opacity:.38}.rib i.m{background:var(--me)}.rib i.x{opacity:1}.rib i.un{background:#4a4f5c;opacity:.5}.rib i.skip{opacity:1;background:repeating-linear-gradient(135deg,#fff 0 3px,#101216 3px 6px)}
+
+/* 設定 */
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px 24px;margin-top:14px}
+fieldset{border:0;margin:0;padding:0}legend,.lab{padding:0;font-size:14px;font-weight:700;margin-bottom:5px;display:block}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg label{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:44px;padding:4px 5px;border-radius:8px;background:rgb(255 255 255/.16);font-size:15px;text-align:center;line-height:1.25;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:#fff;color:#14161c;font-weight:700}
+.seg label:has(:focus-visible){outline:3px solid var(--f);outline-offset:2px}
+.me .seg label{background:rgb(255 255 255/.34)}.me .seg label:has(:checked){background:#14161c;color:#fff}
+.steps label{flex:1 1 200px;flex-direction:column;align-items:flex-start;text-align:left;padding:10px 14px;font-size:17px;font-weight:700}
+.steps small{font-weight:400;font-size:14px;margin-top:2px}
+#setm{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.voice{display:flex;gap:6px}
+select{min-height:44px;width:100%;border:0;border-radius:8px;padding:0 10px;background:#fff;color:#14161c;font-size:16px;color-scheme:light}
+.btn{min-height:44px;padding:8px 18px;border:0;border-radius:10px;background:#14161c;color:#fff;font-weight:700;white-space:nowrap}
+.btn:hover{background:#000}.btn.w{background:#fff;color:#14161c}.btn.w:hover{background:#eceef4}.btn.g{background:none;box-shadow:inset 0 0 0 1.5px currentColor;color:inherit}
+.go{font-size:20px;min-height:56px;padding:10px 34px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+
+/* 練習中 */
+body.run{height:100%;display:flex;flex-direction:column;overflow:hidden}
+body.run #run{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+#run .rib{flex:none}
+#run .band{padding:14px 16px}
+.cols{flex:1;min-height:0;display:flex;flex-direction:column}
+.in{display:flex;flex-direction:column;flex:none}
+#stage{flex:1 1 0;min-height:240px;display:grid;gap:14px;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+#stage.solo{grid-template-rows:minmax(0,1fr)}
+/* 横並び:変換候補は入力欄の下に開くので、入力欄は上に置き、その下を空けておく */
+@media(min-width:640px){
+ .cols{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1.15fr)}
+ .in .me{flex:1;display:flex;flex-direction:column}.in .ctl{margin-top:auto;padding-top:12px}
+ .inp{flex-direction:column}#send{align-self:flex-end}
+ #run #typed,#run #ptext{min-height:calc(3 * 1.6em + 12px)}
+}
+@media(min-width:1000px){
+ .cols{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.cols:has(.solo){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ #stage:not(.solo){grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:20px}
+ #run .band{padding:16px 20px}
+}
+.pane{display:flex;flex-direction:column;min-height:0}
+.pane>span{line-height:1.5;font-size:13px;color:#aeb4c2;flex:none;margin-bottom:4px}
+.box{position:relative;overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#4a4f5c transparent}
+#script{background:var(--k2);border-radius:10px;padding:10px 14px;font-size:clamp(16px,1.4vw,20px);line-height:1.95}
+#script .g{padding:3px 2px;border-radius:5px;margin-right:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#script .g.p{color:var(--cot);background:#1b2a5c}#script .g.m{color:#ffcdb9;background:#5a2714}
+#script .g.x{opacity:.42}#script .g.cur{background:var(--me);color:var(--on);font-weight:700}
+#script .h{color:#fff}#script .f{color:#8d93a3}
+#script .br,#out .br,#seen .br{display:block;height:.5em}
+#script .say{text-decoration:underline 2px #fff;text-underline-offset:5px}
+#ear{flex:none;display:flex;align-items:center;gap:12px;min-height:40px;margin-bottom:6px;font-size:17px}
+#ear i{display:flex;gap:4px;align-items:center;height:26px}#ear b{width:4px;height:6px;border-radius:2px;background:#fff}
+#ear.on b{animation:w .7s ease-in-out infinite alternate}#ear b:nth-child(2n){animation-delay:.2s!important}#ear b:nth-child(3n){animation-delay:.42s!important}
+@keyframes w{to{height:24px}}
+#outs{font-size:clamp(20px,2vw,30px);line-height:1.65;font-weight:700}
+#outs .cap .p,#outs .cap .m{text-decoration-thickness:2px}
+.hd{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap;font-size:14px;margin-bottom:4px}.hd b{font-size:16px}
+#ptext{min-height:calc(2 * 1.6em + 12px);font-size:clamp(20px,1.8vw,26px);line-height:1.6;font-weight:700;background:var(--co2);border-radius:10px;padding:6px 14px;overflow-wrap:anywhere}
+#ptext u{text-decoration:underline 2px;text-underline-offset:5px;font-weight:400}
+#ptext::after{content:"";display:inline-block;width:2px;height:1.05em;background:#fff;vertical-align:-.15em;margin-left:2px}
+#ptext.hold::after{display:none}
+.inp{display:flex;gap:8px}
+#typed{flex:1;display:block;width:100%;height:calc(2 * 1.6em + 12px);resize:none;border:0;border-radius:10px;padding:6px 14px;line-height:1.6;font-size:clamp(20px,1.8vw,26px);font-weight:700;background:#fff;color:#14161c;color-scheme:light}
+#sig{font-weight:700}#sig.ok::before,#sig.ng::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#14161c}#sig.ng::before{background:none;box-shadow:inset 0 0 0 2.5px #14161c}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ctl button{min-height:44px;padding:4px 14px;border:0;border-radius:8px;background:rgb(255 255 255/.4);font-size:15px}.ctl button:hover{background:rgb(255 255 255/.6)}.ctl kbd{font:13px "BIZ UDPGothic",sans-serif;opacity:.8;margin-left:5px}.ctl .end{margin-left:auto}
+#warn{margin-top:10px;background:#fff;color:#14161c;border-radius:8px;padding:6px 12px;font-size:14px}
+
+/* 結果 */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px}
+.nums b{display:block;font:900 clamp(30px,4.4vw,46px)/1.1 "Zen Maru Gothic",sans-serif}.nums b small{font-size:.5em;margin-left:2px}.nums span{font-size:14px}
+#seen{margin-top:14px;font-size:clamp(18px,2.3vw,24px);line-height:1.85;font-weight:700}
+#seen .gap{border:2px dashed #fff;border-radius:6px;padding:0 6px;color:#fff;font-size:.86em}
+#seen .dup{background:#fff;color:#14161c;border-radius:4px;padding:0 3px}
+#seen .inv::before{content:"順番が逆";font:700 13px "BIZ UDPGothic",sans-serif;background:#fff;color:#14161c;border-radius:4px;padding:2px 6px;margin:0 4px;vertical-align:.2em}
+.lines{display:grid;gap:0;margin-top:12px}
+.lines>div{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.lines .who{justify-self:start;align-self:start;border-radius:6px;padding:1px 9px;font-size:14px;font-weight:700}.lines .p .who{background:var(--pbg);color:var(--pink)}.lines .m .who{background:var(--mbg);color:var(--mink)}
+.lines .p{color:var(--sub)}
+.lines u{text-decoration:none;background:var(--mbg);color:var(--mink);border-radius:3px;padding:0 2px}.lines s{color:var(--sub);text-decoration-thickness:2px}
+.lines em{font-style:normal;font-weight:700}
+.key{font-size:14px;color:var(--sub);margin-top:4px}.key u{text-decoration:none;background:var(--mbg);color:var(--mink);border-radius:3px;padding:0 4px}
+
+/* 記録・使い方 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px 48px}
+table{border-collapse:collapse;width:100%;margin-top:12px;font-variant-numeric:tabular-nums}
+th{font-size:14px;text-align:left;color:var(--sub);font-weight:400}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;white-space:nowrap}
+ol,ul{margin:12px 0 0;padding-left:1.5em}li{margin-bottom:8px;max-width:38em}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:12px 0 0;align-items:baseline}dt{font-weight:700;border:1.5px solid var(--line);border-radius:6px;padding:1px 10px;justify-self:start;font-size:15px}dd{margin:0}
+.link{background:none;border:0;padding:10px 0;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+dialog{width:min(640px,calc(100vw - 24px));border:0;border-radius:16px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:rgb(10 12 18/.6)}
+dialog input,dialog textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;background:var(--bg);margin-bottom:12px}dialog textarea{height:min(40vh,260px);resize:vertical;line-height:1.7}
+#pause .btn{margin-top:14px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.lines>div{grid-template-columns:70px minmax(0,1fr)}.lines>div>:nth-child(3){grid-column:2}.ctl kbd{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td,.stack td.n{display:flex;gap:12px;border:0;padding:2px 0;text-align:start}.stack td::before{content:attr(data-l);flex:none;width:6.5em;color:var(--sub);font-size:14px}.go{width:100%}.ctl button{padding:4px 11px}.ctl .end{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#ear.on b{animation:none;height:18px}}
+</style></head><body>
+<claude-header id="top"><a href="#home">練習</a><a href="#record">記録</a><a href="#howto">使い方</a></claude-header>
+
+<main id="home">
+ <section class="band k">
+  <h1>ひとり連係入力</h1>
+  <p class="lead">相方はアプリが務めます。読み上げを聞き、相方のモニターを見て、続きを打つ。担当は決まっておらず、打ち始めた所が二人の区切りになります。</p>
+  <div id="cats" role="group" aria-label="場面で絞り込む"></div>
+  <div id="texts" role="group" aria-label="課題"></div>
+  <div id="sample" class="cap"></div>
+  <p class="note" id="snote"></p>
+  <div class="bar"><button class="btn w go" id="go0">練習を始める</button></div>
+ </section>
+ <div class="rib" id="rib0" aria-hidden="true"></div>
+ <section class="band co"><h3>相方の打ち方</h3><div class="row" id="setp"></div></section>
+ <section class="band me"><h3>あなたの練習</h3>
+  <div id="setstep" style="margin-top:10px"></div>
+  <div class="row" id="setm"></div>
+  <div class="bar"><button class="btn go" id="go">この設定で始める</button><span id="gonote"></span></div>
+ </section>
+</main>
+
+<main id="run" hidden>
+ <div class="rib" id="rib" aria-hidden="true"></div>
+ <div class="cols" id="cols">
+  <div class="in">
+   <section class="band co"><div class="hd"><b>相方のモニター</b><span id="pst"></span></div><div id="ptext"></div></section>
+   <section class="band me">
+    <div class="hd"><b>あなたの入力</b><span id="sig"></span></div>
+    <div class="inp"><textarea id="typed" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="あなたの入力" enterkeyhint="send"></textarea><button class="btn" id="send">確定</button></div>
+    <p id="warn" hidden></p>
+    <div class="ctl"><button id="again">聞き直す<kbd>F2</kbd></button><button id="skip">飛ばす<kbd>F4</kbd></button><button id="hold">一時停止<kbd>Esc</kbd></button><button class="end" id="quit">終える</button></div>
+   </section>
+  </div>
+  <section class="band k" id="stage">
+   <div class="pane" id="spane"><span id="slab"></span><div class="box" id="script"></div></div>
+   <div class="pane"><div id="ear"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i><span id="tick"></span></div><span>字幕(確定した順に出ます)</span><div class="box" id="outs"><div class="cap" id="out"></div></div></div>
+  </section>
+ </div>
+</main>
+
+<main id="result" hidden>
+ <section class="band k"><h2 id="rh"></h2><div id="seen" class="cap"></div><p class="note">画面に出た字幕を、出た順に並べています。青は相方、橙はあなた。</p></section>
+ <div class="rib" id="rib2" aria-hidden="true"></div>
+ <section class="band co"><div class="nums" id="nums"></div></section>
+ <section class="band me"><h3>次に気をつけること</h3><p id="adv" style="max-width:44em;margin-top:4px"></p>
+  <div class="bar"><button class="btn go" id="retry">もう一度やる</button><button class="btn g" id="next" hidden></button><button class="btn g" id="back">設定にもどる</button></div></section>
+ <section class="band"><h3>原文とあなたの入力</h3><p class="key"><u>色つき</u> は原文と違う字、<s>取り消し線</s> は抜けた字。句読点と、漢字・かなの違いは数えません。</p><div class="lines" id="lines"></div></section>
+</main>
+
+<section class="band" id="more"><div class="two">
+ <div id="record"><h2>これまでの記録</h2><div id="hist"></div></div>
+ <div id="howto"><h2>つなぎ方の基本</h2>
+  <ol>
+   <li>読み上げを聞きながら、相方のモニターを見る。相方がどこを打っているかで、自分の持ち場が決まります。</li>
+   <li>相方が打ち終わるのを待たずに、その続きを打ち始める。</li>
+   <li>相方が確定したら、自分もすぐEnterで確定する。先に確定すると、字幕の順番が逆になります。</li>
+   <li>自分が打っている間に、相方はもう次を打ち始めます。その打ち出しの手前まで打てば、ぴったりつながります。</li>
+  </ol>
+  <h3 style="margin-top:22px">相方はこう動きます</h3>
+  <ul>
+   <li><b>途中から打つと譲る。</b>相方が「皆さま、こんに」まで打っていても、あなたが「こんにちは。」と打ち始めれば、「皆さま、」に戻して確定します。確定したあとは取り消せず、「かぶり」になります。</li>
+   <li><b>同じ所から打ち始めたらお見合い。</b>どちらが打つかは「お見合いになったとき」の設定で決まります。二人とも打てば「かぶり」、二人とも譲れば「抜け」です。</li>
+   <li><b>話が途切れたら先打ちの人から。</b>「途切れるたび」を選んだときの動きです。聞こえた分を二人とも確定してから、次の音声まで1.5秒以上空くと「途切れた」とみなします。</li>
+  </ul>
+  <dl><dt>Enter</dt><dd>確定(変換中のEnterは変換の確定だけ)</dd><dt>F2</dt><dd>自分の持ち場をもう一度聞く</dd><dt>F4</dt><dd>打てない所を飛ばす(抜けとして数えます)</dd><dt>Esc</dt><dd>一時停止</dd></dl>
+ </div></div>
+</section>
+
+<dialog id="edit"><h2 id="eh">自分の原稿</h2><p style="margin:8px 0 14px;color:var(--sub);font-size:15px">空行を入れた所が、話題の変わり目になります。文節の切れ目は自動で推定します。読みは付かないので、漢字をかなで打つと違いとして数えます。</p>
+ <label class="lab" for="etitle">題名</label><input id="etitle" maxlength="40"><label class="lab" for="ebody">本文(20字以上、4000字まで)</label><textarea id="ebody" maxlength="4000"></textarea>
+ <p id="eerr" role="alert" style="font-weight:700"></p>
+ <div class="bar" style="margin-top:6px"><button class="btn" id="esave">保存して使う</button><button class="btn g" id="ecancel">やめる</button><button class="btn g" id="edel" style="margin-left:auto">削除</button></div></dialog>
+<dialog id="pause"><h2>一時停止中</h2><p style="margin-top:8px">再開すると、止めた句の頭から読み直します。</p><button class="btn" id="resume" autofocus>再開する</button></dialog>
+
+<script src="texts.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>

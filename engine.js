@@ -308,6 +308,10 @@ const RK = (() => {
     let a = null;
     if (U) {
       a = align(P, U, ex, Math.max(0, ex - 10), Math.min(N - 1, ex + 14));
+      // 相方が待ちきれずに飛ばした所を、遅れて打ったのかもしれない。そちらのほうが合えば、そこを打ったとみなす
+      if (!a || a.c) for (let i = 0; i < N; i++) if (S.x[i] === 2 && (!i || S.x[i - 1] !== 2)) {
+        const b = align(P, U, i, i, Math.min(N - 1, i + 14)); if (b && (!a || b.c < a.c)) a = b;
+      }
       if (a && a.c / U.length > .6) {
         const b = S.x[ex] || S.w[ex] !== 'm' ? -1 : ge(S, ex);
         a = b > 0 && (++S.tried > 1 || U.length >= .5 * len(ex, b)) ? { s: ex, e: b - 1, c: cost(P, ex, b - 1, U) } : null;

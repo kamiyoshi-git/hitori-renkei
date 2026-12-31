@@ -75,7 +75,7 @@ function drawSample() {
   const x = cur(), P = phrases(x), S = { P, segs: RK.gen(P, 0, set.first, set.len) };
   const n = P.reduce((a, p) => a + p.n, 0);
   $('sample').innerHTML = S.segs.slice(0, 5).map(g => `<span class="${g.w}">${esc(RK.text(S, g.a, g.b))}</span>`).join(' ') + (S.segs.length > 5 ? ' …' : '');
-  $('snote').innerHTML = `「${esc(x.title)}」${n}字。青は相方、橙はあなたの分担の目安で、実際の区切りは打ち方で変わります。${x.own ? ' <button class="link" id="eown">この原稿を直す</button>' : '原稿の人名や数字は架空のものです。'}`;
+  $('snote').innerHTML = `「${esc(x.title)}」${n}字。青は相方、橙はあなたの分担の目安で、実際の区切りは打ち方で変わります。${x.own ? ' <button class="link" id="eown">この原稿を直す</button>' : '地名はひらがな、人名などほかの固有名詞はカタカナで打ちます。人名や数字は架空のものです。'}`;
   $('rib0').innerHTML = ribbon(S, 1);
 }
 $('texts').onclick = e => {

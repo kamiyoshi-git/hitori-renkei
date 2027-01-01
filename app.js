@@ -6,7 +6,7 @@ const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem('renkei.' 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- 設定
-const DEF = { sid: 'kaikai', step: 1, spd: 90, len: 'mid', pat: 'inf', first: 'p', rate: .8, flow: 'wait', voice: 'auto', omiai: 'm', scope: 'once', gap: 'catch', sort: 'scene' };
+const DEF = { sid: 'kaikai', step: 1, spd: 90, len: 'mid', pat: 'inf', first: 'p', rate: .8, flow: 'wait', voice: 'auto', omiai: 'm', scope: 'once', gap: 'catch', sort: 'easy' };
 let set = { ...DEF, ...ls.get('set', {}) };
 const OPT = {
   spd: ['速さ(1分あたり)', [[60, '60字'], [90, '90字'], [120, '120字'], [160, '160字']]],
@@ -40,20 +40,20 @@ const cur = () => all().find(x => x.id === set.sid) || TEXTS[0];
 const phrases = x => x.own ? RK.auto(x.body) : RK.parse(x.body);
 // 場面で絞り込む。選ぶまでは、いま選んでいる課題の場面を開いておく
 const CATS = ['すべて', '放送', '式典・講演', '授業・講義', '会議・窓口', '実況・対談', '自分の原稿'], LV = ['初級', '中級', '上級'];
-const SORT = [['scene', '場面ごと'], ['easy', 'やさしい順'], ['hard', 'むずかしい順']];
+const SORT = [['easy', 'やさしい順'], ['hard', 'むずかしい順']];
 let cat = null;
 function drawTexts() {
   const A = all(), on = cat || cur().cat, own = on === '自分の原稿';
   $('cats').innerHTML = CATS.map(c => `<button data-c="${c}" aria-pressed="${c === on}">${c}<small>${c === 'すべて' ? A.length : A.filter(x => x.cat === c).length}</small></button>`).join('');
-  // 並べ方:場面ごとは「すべて」のときだけ。自分の原稿には難易度がない
-  const every = on === 'すべて', by = !every && set.sort !== 'hard' ? 'easy' : set.sort, lv = x => LV.indexOf(x.lv) * (by === 'hard' ? -1 : 1);
+  // 並べ方。自分の原稿には難易度がないので、いつも最後
+  const every = on === 'すべて', by = set.sort === 'hard' ? 'hard' : 'easy', lv = x => LV.indexOf(x.lv) * (by === 'hard' ? -1 : 1);
   $('sort').hidden = own;
-  $('sort').innerHTML = '<span>並べ方</span>' + SORT.filter(o => every || o[0] !== 'scene').map(([k, t]) => `<button data-s="${k}" aria-pressed="${k === by}">${t}</button>`).join('');
+  $('sort').innerHTML = '<span>並べ方</span>' + SORT.map(([k, t]) => `<button data-s="${k}" aria-pressed="${k === by}">${t}</button>`).join('');
   const place = (a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat);
-  const L = A.filter(x => every || x.cat === on).sort((a, b) => by === 'scene' ? place(a, b) || lv(a) - lv(b) : !!a.own - !!b.own || lv(a) - lv(b) || place(a, b));
+  const L = A.filter(x => every || x.cat === on).sort((a, b) => !!a.own - !!b.own || lv(a) - lv(b) || place(a, b));
   const chip = x => `<button data-id="${esc(x.id)}" aria-pressed="${x.id === cur().id}">${esc(x.title)}<small>${esc(x.kind)}${x.lv ? ' ' + x.lv : ''}</small></button>`;
   const add = own || every ? '<button class="add" id="add">自分の原稿を<small>貼りつけて使う</small></button>' : '';
-  $('texts').innerHTML = every && by !== 'scene'
+  $('texts').innerHTML = every
     ? (by === 'hard' ? [...LV].reverse() : LV).map(v => { const G = L.filter(x => x.lv === v); return `<h2>${v}<small>${G.length}本</small></h2>` + G.map(chip).join(''); }).join('') + '<h2>自分の原稿</h2>' + L.filter(x => x.own).map(chip).join('') + add
     : L.map(chip).join('') + add;
   drawSample();

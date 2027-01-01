@@ -6,30 +6,28 @@ const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem('renkei.' 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- 設定
-const DEF = { sid: 'kaikai', step: 1, spd: 90, len: 'mid', pat: 'inf', first: 'p', rate: .8, flow: 'wait', voice: 'auto', omiai: 'm', scope: 'once', gap: 'catch', sort: 'easy' };
-let set = { ...DEF, ...ls.get('set', {}) };
+const DEF = { sid: 'kaikai', step: 2, spd: 90, len: 'mid', first: 'p', rate: .8, voice: 'auto', sort: 'easy' };
+// 選ばせない、決まった動き:遅れたら4秒で進む/お見合いはランダム/先打ちは話が途切れるたび/変わり目も読み上げも待たない
+const FIX = { pat: 'hard', omiai: 'r', scope: 'each', gap: 'go', flow: 'go' };
+const STEP = { 1: '分担を見る', 2: '原稿を見る', 3: '音声だけ' }; // 1は前の版の記録にだけ残る
+let set = { ...DEF, ...ls.get('set', {}) }; if (set.step !== 3) set.step = 2;
 const OPT = {
   spd: ['速さ(1分あたり)', [[60, '60字'], [90, '90字'], [120, '120字'], [160, '160字']]],
   len: ['区切りの長さ', [['short', '短め'], ['mid', 'ふつう'], ['mix', 'まちまち']]],
-  pat: ['あなたが遅れたとき', [['inf', 'ずっと待つ'], ['mid', '止まると進む'], ['hard', '4秒で進む']]],
-  omiai: ['お見合いになったとき', [['p', '相方が打つ'], ['m', 'あなたが打つ'], ['r', 'ランダム']]],
   first: ['打つ順', [['m', 'あなたが先打ち'], ['p', 'あなたが後打ち']]],
-  scope: ['先打ちが効く範囲', [['once', '最初だけ'], ['each', '話が途切れるたび']]],
-  gap: ['話題の変わり目の間', [['catch', '追いつくのを待つ'], ['go', '待たずに進む']]],
-  step: ['', [[1, 'ステップ1 分担を見る', '原稿と、分担の目安が見えます。つなぐ感覚をつかむ段階。'], [2, 'ステップ2 原稿だけ見る', '持ち場は、相方のモニターを見て自分で決めます。'], [3, 'ステップ3 音声だけ', '本番と同じ。耳と相方のモニターだけが頼りです。']]],
-  rate: ['読み上げの速さ', [[.6, 'とてもゆっくり'], [.8, 'ゆっくり'], [1, 'ふつう'], [1.2, '速い']]],
-  flow: ['読み上げの進み方', [['wait', '入力を待って進む'], ['go', '止まらず進む']]],
+  step: ['', [[2, STEP[2], '原稿を見ながら打ちます。持ち場は、相方のモニターを見て自分で決めます。'], [3, STEP[3], '本番と同じ。耳と相方のモニターだけが頼りです。']]],
+  rate: ['読み上げの速さ', [[.6, 'とてもゆっくり'], [.8, 'ゆっくり'], [1, 'ふつう'], [1.2, '速い'], [1.5, 'とても速い']]],
 };
 const seg = k => `<fieldset><legend>${OPT[k][0]}</legend><div class="seg${k === 'step' ? ' steps' : ''}">${OPT[k][1].map(([v, t, d]) => `<label><input type="radio" id="o-${k}-${v}" name="${k}" value="${v}"${set[k] === v ? ' checked' : ''}><span>${t}</span>${d ? `<small>${d}</small>` : ''}</label>`).join('')}</div></fieldset>`;
 function drawSet() {
-  $('setp').innerHTML = ['spd', 'len', 'pat', 'omiai'].map(seg).join('');
+  $('setp').innerHTML = ['spd', 'len'].map(seg).join('');
   $('setstep').innerHTML = seg('step');
-  $('setm').innerHTML = ['first', 'scope', 'gap', 'rate', 'flow'].map(seg).join('') + '<div><label class="lab" for="voice">読み上げの声</label><div class="voice"><select id="voice"></select><button class="btn" id="try">試す</button></div></div>';
+  $('setm').innerHTML = seg('first') + '<div><label class="lab" for="voice">読み上げの声</label><div class="voice"><select id="voice"></select><button class="btn" id="try">試す</button></div></div>' + seg('rate');
   drawVoices();
 }
 document.addEventListener('change', e => {
   const k = e.target.name;
-  if (OPT[k]) { set[k] = OPT[k][1].find(o => String(o[0]) === e.target.value)[0]; ls.set('set', set); if (k === 'len' || k === 'first' || k === 'step') drawSample(); }
+  if (OPT[k]) { set[k] = OPT[k][1].find(o => String(o[0]) === e.target.value)[0]; ls.set('set', set); if (k === 'len' || k === 'first') drawSample(); }
   if (e.target.id === 'voice') { set.voice = e.target.value; ls.set('set', set); }
 });
 
@@ -66,9 +64,9 @@ $('sort').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   set.sort = b.dataset.s; ls.set('set', set); drawTexts(); $('sort').querySelector('[aria-pressed=true]').focus();
 };
-// ステップ2・3の練習中は、まだ打っていない先の分担を見せない
+// 練習中は、まだ打っていない先の分担を見せない
 const ribbon = (S, open) => {
-  const w = a => a.reduce((n, p) => n + p.n, 0), hide = !open && S.o && S.o.step > 1 && !S.over, segs = S.segs || RK.groups(S), vis = hide ? segs.filter(g => g.x || g.a === S.p.a) : segs;
+  const w = a => a.reduce((n, p) => n + p.n, 0), hide = !open && S.o && !S.over, segs = S.segs || RK.groups(S), vis = hide ? segs.filter(g => g.x || g.a === S.p.a) : segs;
   return vis.map(g => `<i class="${g.w}${g.x || open ? ' x' : ''}${g.x === 2 ? ' skip' : ''}" style="flex:${w(S.P.slice(g.a, g.b))}"></i>`).join('') + (hide ? `<i class="un" style="flex:${w(S.P) - vis.reduce((n, g) => n + w(S.P.slice(g.a, g.b)), 0)}"></i>` : '');
 };
 function drawSample() {
@@ -189,11 +187,11 @@ function show(v) {
 const note = t => { $('warn').textContent = t; $('warn').hidden = !t; };
 function begin(re) {
   const x = cur(); RUN++; talk?.cancel(); eng = engine(); rep = null; paused = false;
-  if (re) { S = re; } else { const P = phrases(x); S = RK.create({ id: x.id, title: x.title, P, o: { step: set.step, spd: set.spd, len: set.len, pat: set.pat, first: set.first, flow: set.flow, omiai: set.omiai, scope: set.scope, gap: set.gap } }); $('typed').value = ''; }
+  if (re) { S = re; } else { const P = phrases(x); S = RK.create({ id: x.id, title: x.title, P, o: { step: set.step, spd: set.spd, len: set.len, first: set.first, ...FIX } }); $('typed').value = ''; }
   for (const k in last) delete last[k];
   show('run'); note(eng === 's' && set.voice !== 'none' ? '日本語の音声が見つからないため、読み上げを文字で流しています。' : '');
   const st = S.o.step; $('spane').hidden = st === 3; $('stage').classList.toggle('solo', st === 3); $('ear').hidden = st !== 3;
-  $('slab').textContent = st === 1 ? '原稿と分担の目安(橙があなた)' : '原稿'; $('tick').textContent = '';
+  $('tick').textContent = '';
   $('typed').focus(); tm = performance.now(); clearInterval(clock); clock = setInterval(loop, 50); draw();
   speech(RUN);
 }
@@ -220,9 +218,8 @@ function draw() {
   const P = S.P, g = RK.turn(S), p = S.p, st = S.o.step;
   if (st < 3) {
     const c = S.C[S.ci], say = i => c && talk && i >= c.a && i < c.b;
-    const h = st === 1 ? RK.groups(S).map(q => { let t = ''; for (let j = q.a; j < q.b; j++) t += say(j) ? `<span class="say">${esc(P[j].t)}</span>` : esc(P[j].t); return `<span class="g ${q.w}${q.x ? ' x' : ''}${g && q.a === g.a ? ' cur' : ''}">${t}</span>${nl(S, q.b - 1)}`; }).join('')
-      : P.map((q, i) => `<span class="${i <= S.heard ? 'h' : 'f'}${say(i) ? ' say' : ''}">${esc(q.t)}</span>${nl(S, i)}`).join('');
-    if (put('script', h)) { const b = $('script'), el = b.querySelector(st === 1 ? '.cur' : '.say') || [...b.querySelectorAll('.h')].pop(); if (el) b.scrollTop = el.offsetTop - b.clientHeight / 2 + 14; }
+    const h = P.map((q, i) => `<span class="${i <= S.heard ? 'h' : 'f'}${say(i) ? ' say' : ''}">${esc(q.t)}</span>${nl(S, i)}`).join('');
+    if (put('script', h)) { const b = $('script'), el = b.querySelector('.say') || [...b.querySelectorAll('.h')].pop(); if (el) b.scrollTop = el.offsetTop - b.clientHeight / 2 + 14; }
   }
   if (put('out', S.out.map(o => `<span class="${o.w}">${esc(o.x)}</span>${o.s >= 0 ? nl(S, o.e) : ''}`).join(''))) $('outs').scrollTop = 1e6;
   put('rib', ribbon(S));
@@ -292,8 +289,7 @@ function drawResult() {
   else if (r.gaps.length) { a = '打ち残した所があります。相方の行の最後の言葉を確かめ、そのすぐ次から打ってください。聞き取れなかったときはF2で聞き直せます。'; if (o.spd > 60 && r.gaps.length > 2) nx = ['相方を遅くして練習', { spd: [160, 120, 90, 60].find(v => v < o.spd) }]; }
   else if (r.acc < .9) { a = '分担はできています。違っていた字を下の一覧で確かめ、同じ課題をもう一度やってみてください。'; }
   else if (r.waited > n * 2) { a = '相方を待たせる時間が長めです。相方が打っている間に、次の自分の持ち場を打ち始めてください。'; }
-  else if (o.step < 3) { a = o.step === 1 ? 'つなぎは安定しています。次は分担の表示を消し、相方のモニターだけで持ち場を見つけてください。' : 'モニターを見てつなげています。次は原稿も消して、耳だけで続きを打ってください。'; nx = ['ステップ' + (o.step + 1) + 'へ進む', { step: o.step + 1 }]; }
-  else if (o.flow === 'wait') { a = '音声だけでもつながっています。次は、読み上げが止まらない設定で、覚えておいて打つ練習をしてください。'; nx = ['止まらない読み上げで', { flow: 'go' }]; }
+  else if (o.step < 3) { a = 'モニターを見てつなげています。次は原稿も消して、耳だけで続きを打ってください。'; nx = ['音声だけで打つ', { step: 3 }]; }
   else if (o.spd < 160) { a = '十分につながっています。相方を速くして、テンポを上げてください。'; nx = ['相方を速くする', { spd: [90, 120, 160].find(v => v > o.spd) }]; }
   else a = 'この設定では安定しています。「区切りの長さ」をまちまちにするか、自分の原稿で練習してみてください。';
   $('adv').textContent = a; $('next').hidden = !nx; if (nx) $('next').textContent = nx[0];
@@ -308,11 +304,11 @@ $('next').onclick = () => { Object.assign(set, nx[1]); ls.set('set', set); begin
 
 // ---------- 記録
 function drawHist() {
-  if (!runs.length) { $('hist').innerHTML = '<p style="margin-top:12px;max-width:34em">練習を終えると、一致率、抜け、かぶり、順番の逆転がここに残ります。まずは「開会のあいさつ」をステップ1で。</p>'; return; }
+  if (!runs.length) { $('hist').innerHTML = '<p style="margin-top:12px;max-width:34em">練習を終えると、一致率、抜け、かぶり、順番の逆転がここに残ります。まずは「開会のあいさつ」を「原稿を見る」で。</p>'; return; }
   const r = [...runs].reverse(), f = r.filter(x => !x.cut).slice(0, 5), z = n => String(n).padStart(2, '0');
   const day = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${z(d.getMinutes())}`; };
   $('hist').innerHTML = `<p style="margin-top:8px">${runs.length}回練習しました。${f.length ? `最近${f.length}回の一致率は平均${Math.round(f.reduce((n, x) => n + x.acc, 0) / f.length)}%。` : ''}</p>
-  <table class="stack"><thead><tr><th>日時</th><th>課題</th><th class="n">一致率</th><th class="n">抜け</th><th class="n">かぶり</th><th class="n">逆転</th></tr></thead><tbody>${r.slice(0, 12).map(x => `<tr><td data-l="日時">${day(x.at)}</td><td data-l="課題"><span>${esc(x.title)} ステップ${esc(x.step)}${x.cut ? '(途中まで)' : ''}</span></td><td class="n" data-l="一致率">${esc(x.acc)}%</td><td class="n" data-l="抜け">${esc(x.gap)}</td><td class="n" data-l="かぶり">${esc(x.dup)}</td><td class="n" data-l="逆転">${esc(x.inv)}</td></tr>`).join('')}</tbody></table>`;
+  <table class="stack"><thead><tr><th>日時</th><th>課題</th><th class="n">一致率</th><th class="n">抜け</th><th class="n">かぶり</th><th class="n">逆転</th></tr></thead><tbody>${r.slice(0, 12).map(x => `<tr><td data-l="日時">${day(x.at)}</td><td data-l="課題"><span>${esc(x.title)}・${STEP[x.step] || ''}${x.cut ? '(途中まで)' : ''}</span></td><td class="n" data-l="一致率">${esc(x.acc)}%</td><td class="n" data-l="抜け">${esc(x.gap)}</td><td class="n" data-l="かぶり">${esc(x.dup)}</td><td class="n" data-l="逆転">${esc(x.inv)}</td></tr>`).join('')}</tbody></table>`;
 }
 $('top').onclick = e => { if (e.target.matches('a[href="#home"]') && view === 'result') $('back').click(); };
 
